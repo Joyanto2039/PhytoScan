@@ -94,9 +94,3 @@ PhytoScan/
 3. Inspect the segmented leaf cutout, Grad-CAM heatmap, diagnosis card, recommended care steps, and class probability breakdown, or download the full scan result as a JSON file under **Details & JSON**.
 
 ---
-
-## Author
-
-**Joyanto Debnath**  
-Department of Computer Science and Engineering  
-North Western University, Khulna, Bangladesh
