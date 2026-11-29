@@ -1,0 +1,30 @@
+{
+  "overall": {
+    "accuracy": 99.2,
+    "precision": 99.3,
+    "recall": 99.25,
+    "f1_score": 99.27
+  },
+  "per_class": {
+    "Potato___Early_blight": {
+      "precision": 99.49,
+      "recall": 98.0,
+      "f1": 98.74
+    },
+    "Potato___healthy": {
+      "precision": 100.0,
+      "recall": 100.0,
+      "f1": 100.0
+    },
+    "Tomato_Early_blight": {
+      "precision": 98.02,
+      "recall": 99.0,
+      "f1": 98.51
+    },
+    "Tomato_healthy": {
+      "precision": 99.69,
+      "recall": 100.0,
+      "f1": 99.84
+    }
+  }
+}
