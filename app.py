@@ -13,7 +13,7 @@ from PIL import Image
 from torchvision import transforms
 
 # ---------------------------------------------------------------
-# PhytoScan - Single-Screen Botanical Leaf Disease Check
+# PhytoScan - Single-Screen Botanical Leaf Disease Check (EN / BN)
 # Put app.py, best_model_segmented.pth, model_metrics.json, and
 # class_prototypes.pt in the same folder, then run:
 #     streamlit run app.py
@@ -30,7 +30,6 @@ MODEL_PATH = os.path.join(BASE_DIR, "best_model_segmented.pth")
 METRICS_PATH = os.path.join(BASE_DIR, "model_metrics.json")
 PROTOTYPES_PATH = os.path.join(BASE_DIR, "class_prototypes.pt")
 
-# Exact training class order: sorted(CLASSES)
 CLASS_NAMES = [
     "Potato___Early_blight",
     "Potato___healthy",
@@ -53,62 +52,225 @@ DEFAULT_EVAL_METRICS = {
     },
 }
 
+UI_TEXT = {
+    "en": {
+        "subtitle": "Botanical Leaf Health & Early Blight Check",
+        "specialist_tag": "🍃 PhytoCNN &bull; Potato & Tomato Specialist",
+        "sidebar_specimen": "### 🌿 Leaf Specimen",
+        "upload_opt": "Upload Photo",
+        "camera_opt": "Use Camera",
+        "sidebar_settings": "### Settings",
+        "conf_limit": "Confidence Limit",
+        "match_limit": "Leaf Match Limit (Potato/Tomato)",
+        "show_raw": "Show raw numbers",
+        "metrics_exp": "Test Metrics (Acc / P / R / F1)",
+        "guide_head": "🌿 Botanical Scan Guide",
+        "guide_title": "Select or capture a Potato or Tomato leaf in the sidebar",
+        "guide_desc": "Your complete leaf analysis appears right here on one screen:",
+        "guide_items": [
+            "<strong>Leaf Cut-out & Focus Map:</strong> Separates the leaf from the background and highlights key leaf spots.",
+            "<strong>Plant Verification:</strong> Compares leaf features against Potato and Tomato profiles to flag other plants.",
+            "<strong>Health & Blight Check:</strong> Detects Early Blight versus healthy Potato or Tomato leaves.",
+            "<strong>Model Test Metrics:</strong> Displays Accuracy, Precision, Recall, and F1 Score at a glance.",
+        ],
+        "bench_head": "🍃 Model Evaluation Benchmark",
+        "col1_head": "🌿 1. Leaf Image & Focus Map",
+        "col2_head": "🍃 2. Diagnosis & Plant Care",
+        "col3_head": "🌿 3. Scores & Test Metrics",
+        "orig_cap": "Original",
+        "mask_cap": "Mask",
+        "input_cap": "Model Input (224x224)",
+        "heat_cap": "Focus Heatmap",
+        "invalid_pill": "INVALID SPECIMEN",
+        "invalid_title": "Not a Valid Leaf Photo",
+        "other_pill": "OTHER PLANT DETECTED",
+        "other_title": "Not a Potato or Tomato Plant",
+        "other_plant_val": "Other Plant",
+        "unsure_pill": "LOW CONFIDENCE",
+        "unsure_prefix": "Unsure - Closest:",
+        "kpi_match": "Leaf Match",
+        "kpi_conf": "Confidence",
+        "kpi_plant": "Plant",
+        "kpi_speed": "Speed",
+        "todo_head": "What You Should Do",
+        "other_actions": [
+            "Upload a leaf from a <strong>Potato</strong> or <strong>Tomato</strong> plant to check for Early Blight.",
+            "If this is a Potato or Tomato leaf with unusual lighting, retake the photo on a plain background or adjust the <strong>Leaf Match Limit</strong> slider in the sidebar.",
+        ],
+        "tab_scores": "Class Scores",
+        "tab_eval": "Acc / P / R / F1",
+        "tab_export": "Details & JSON",
+        "perf_head": "Model Test Performance",
+        "acc": "Accuracy",
+        "prec": "Precision",
+        "rec": "Recall",
+        "f1": "F1 Score",
+        "dl_btn": "Download Report (JSON)",
+    },
+    "bn": {
+        "subtitle": "উদ্ভিদের পাতার স্বাস্থ্য ও আগাম ধসা (Early Blight) নির্ণয়",
+        "specialist_tag": "🍃 PhytoCNN &bull; আলু ও টমেটো পাতা বিশেষজ্ঞ",
+        "sidebar_specimen": "### 🌿 পাতার নমুনা",
+        "upload_opt": "ছবি আপলোড করুন",
+        "camera_opt": "ক্যামেরা ব্যবহার করুন",
+        "sidebar_settings": "### সেটিংস",
+        "conf_limit": "নিশ্চয়তার সীমা (Confidence)",
+        "match_limit": "পাতার মিল সীমা (আলু/টমেটো)",
+        "show_raw": "মূল স্কোর দেখান",
+        "metrics_exp": "মডেল টেস্ট ফলাফল (Acc / P / R / F1)",
+        "guide_head": "🌿 পাতা পরীক্ষার নির্দেশিকা",
+        "guide_title": "বাম পাশের মেনু থেকে আলু বা টমেটো পাতার ছবি দিন",
+        "guide_desc": "সম্পূর্ণ ফলাফল এই এক স্ক্রিনেই দেখা যাবে:",
+        "guide_items": [
+            "<strong>পাতা পৃথকীকরণ ও ফোকাস ম্যাপ:</strong> পাতাকে পেছনের অংশ থেকে আলাদা করে রোগাক্রান্ত দাগ চিহ্নিত করে।",
+            "<strong>গাছ যাচাইকরণ:</strong> আলু বা টমেটো ছাড়া অন্য কোনো গাছের পাতা হলে তা শনাক্ত করে।",
+            "<strong>রোগ ও সুস্থতা পরীক্ষা:</strong> সুস্থ পাতা এবং আগাম ধসা (Early Blight) রোগ নির্ণয় করে।",
+            "<strong>মডেল দক্ষতা:</strong> Accuracy, Precision, Recall এবং F1 স্কোর একনজরে দেখায়।",
+        ],
+        "bench_head": "🍃 মডেল মূল্যায়ন ফলাফল",
+        "col1_head": "🌿 ১. পাতার ছবি ও ফোকাস ম্যাপ",
+        "col2_head": "🍃 ২. রোগ নির্ণয় ও পরিচর্যা",
+        "col3_head": "🌿 ৩. স্কোর ও টেস্ট ফলাফল",
+        "orig_cap": "মূল ছবি",
+        "mask_cap": "মাস্ক",
+        "input_cap": "মডেল ইনপুট (224x224)",
+        "heat_cap": "ফোকাস হিটম্যাপ",
+        "invalid_pill": "অকার্যকর ছবি",
+        "invalid_title": "সঠিক পাতার ছবি নয়",
+        "other_pill": "অন্য গাছের পাতা",
+        "other_title": "এটি আলু বা টমেটো গাছের পাতা নয়",
+        "other_plant_val": "অন্য গাছ",
+        "unsure_pill": "কম নিশ্চয়তা",
+        "unsure_prefix": "অনিশ্চিত - সম্ভাব্য:",
+        "kpi_match": "পাতার মিল",
+        "kpi_conf": "নিশ্চয়তা",
+        "kpi_plant": "গাছ",
+        "kpi_speed": "সময়",
+        "todo_head": "আপনার করণীয়",
+        "other_actions": [
+            "আগাম ধসা রোগ পরীক্ষার জন্য শুধুমাত্র <strong>আলু</strong> বা <strong>টমেটো</strong> গাছের পাতার ছবি আপলোড করুন।",
+            "যদি এটি আলু বা টমেটো পাতা হয়ে থাকে, তবে পরিষ্কার আলোতে একরঙা পটভূমিতে আবার ছবি তুলুন বা সাইডবারের <strong>পাতার মিল সীমা</strong> সামান্য কমান।",
+        ],
+        "tab_scores": "শ্রেণি স্কোর",
+        "tab_eval": "Acc / P / R / F1",
+        "tab_export": "বিস্তারিত ও JSON",
+        "perf_head": "মডেল টেস্ট পারফরম্যান্স",
+        "acc": "Accuracy",
+        "prec": "Precision",
+        "rec": "Recall",
+        "f1": "F1 Score",
+        "dl_btn": "রিপোর্ট ডাউনলোড (JSON)",
+    },
+}
+
 CLASS_META = {
-    "Potato___Early_blight": {
-        "display": "Potato - Early Blight",
-        "plant": "Potato",
-        "disease": "Early Blight",
-        "status": "Diseased",
-        "badge": "EARLY BLIGHT FOUND",
-        "summary": "Dark brown round spots found on the leaf.",
-        "actions": [
-            "Remove damaged leaves and destroy them; do not leave them on the ground.",
-            "Water the soil at the plant base and keep the leaves dry.",
-            "Leave space between plants so air moves freely.",
-            "Plant potato or tomato in a new spot next season.",
-            "Ask your local agriculture officer for the right treatment.",
-        ],
+    "en": {
+        "Potato___Early_blight": {
+            "display": "Potato - Early Blight",
+            "plant": "Potato",
+            "status": "Diseased",
+            "badge": "EARLY BLIGHT FOUND",
+            "summary": "Dark brown round spots found on the leaf.",
+            "actions": [
+                "Remove damaged leaves and destroy them; do not leave them on the ground.",
+                "Water the soil at the plant base and keep the leaves dry.",
+                "Leave space between plants so air moves freely.",
+                "Plant potato or tomato in a new spot next season.",
+                "Ask your local agriculture officer for the right treatment.",
+            ],
+        },
+        "Tomato_Early_blight": {
+            "display": "Tomato - Early Blight",
+            "plant": "Tomato",
+            "status": "Diseased",
+            "badge": "EARLY BLIGHT FOUND",
+            "summary": "Dark brown spots with yellow rings found on the leaf.",
+            "actions": [
+                "Cut off damaged lower leaves so the disease does not spread up.",
+                "Cover soil at the plant base with straw or mulch to stop soil splash.",
+                "Water at the root in the morning instead of wetting the leaves.",
+                "Clean cutting tools with alcohol after touching sick plants.",
+                "Ask your local agriculture officer which safe spray to use.",
+            ],
+        },
+        "Potato___healthy": {
+            "display": "Potato - Healthy",
+            "plant": "Potato",
+            "status": "Healthy",
+            "badge": "HEALTHY FOLIAGE",
+            "summary": "The leaf is green and clean with no early blight spots.",
+            "actions": [
+                "Check plants every few days to catch any new spots early.",
+                "Keep watering and feeding the plants normally.",
+                "Remove weeds around the plants to keep pests away.",
+            ],
+        },
+        "Tomato_healthy": {
+            "display": "Tomato - Healthy",
+            "plant": "Tomato",
+            "status": "Healthy",
+            "badge": "HEALTHY FOLIAGE",
+            "summary": "The leaf looks healthy and free from early blight spots.",
+            "actions": [
+                "Check leaves every week, especially in warm and humid weather.",
+                "Water at the base and use sticks to support the plant.",
+                "Give balanced fertilizer so the plant stays strong.",
+            ],
+        },
     },
-    "Tomato_Early_blight": {
-        "display": "Tomato - Early Blight",
-        "plant": "Tomato",
-        "disease": "Early Blight",
-        "status": "Diseased",
-        "badge": "EARLY BLIGHT FOUND",
-        "summary": "Dark brown spots with yellow rings found on the leaf.",
-        "actions": [
-            "Cut off damaged lower leaves so the disease does not spread up.",
-            "Cover soil at the plant base with straw or mulch to stop soil splash.",
-            "Water at the root in the morning instead of wetting the leaves.",
-            "Clean cutting tools with alcohol after touching sick plants.",
-            "Ask your local agriculture officer which safe spray to use.",
-        ],
-    },
-    "Potato___healthy": {
-        "display": "Potato - Healthy",
-        "plant": "Potato",
-        "disease": "None",
-        "status": "Healthy",
-        "badge": "HEALTHY FOLIAGE",
-        "summary": "The leaf is green and clean with no early blight spots.",
-        "actions": [
-            "Check plants every few days to catch any new spots early.",
-            "Keep watering and feeding the plants normally.",
-            "Remove weeds around the plants to keep pests away.",
-        ],
-    },
-    "Tomato_healthy": {
-        "display": "Tomato - Healthy",
-        "plant": "Tomato",
-        "disease": "None",
-        "status": "Healthy",
-        "badge": "HEALTHY FOLIAGE",
-        "summary": "The leaf looks healthy and free from early blight spots.",
-        "actions": [
-            "Check leaves every week, especially in warm and humid weather.",
-            "Water at the base and use sticks to support the plant.",
-            "Give balanced fertilizer so the plant stays strong.",
-        ],
+    "bn": {
+        "Potato___Early_blight": {
+            "display": "আলু - আগাম ধসা রোগ (Early Blight)",
+            "plant": "আলু",
+            "status": "Diseased",
+            "badge": "আগাম ধসা রোগ শনাক্ত",
+            "summary": "পাতায় গাঢ় বাদামি রঙের গোলাকার দাগ দেখা যাচ্ছে।",
+            "actions": [
+                "আক্রান্ত পাতাগুলো গাছ থেকে ছিঁড়ে পুড়িয়ে বা মাটিতে পুঁতে ফেলুন; জমিতে ফেলে রাখবেন না।",
+                "পাতা না ভিজিয়ে সরাসরি গাছের গোড়ার মাটিতে সেচ দিন।",
+                "গাছের মাঝে পর্যাপ্ত ফাঁকা জায়গা রাখুন যাতে বাতাস চলাচল করতে পারে।",
+                "পরবর্তী মৌসুমে একই জমিতে আলু বা টমেটো চাষ না করে শস্য পর্যায় অনুসরণ করুন।",
+                "সঠিক ছত্রাকনাশক ব্যবহারের জন্য স্থানীয় কৃষি কর্মকর্তার পরামর্শ নিন।",
+            ],
+        },
+        "Tomato_Early_blight": {
+            "display": "টমেটো - আগাম ধসা রোগ (Early Blight)",
+            "plant": "টমেটো",
+            "status": "Diseased",
+            "badge": "আগাম ধসা রোগ শনাক্ত",
+            "summary": "পাতায় হলুদ বলয়যুক্ত গাঢ় বাদামি দাগ দেখা যাচ্ছে।",
+            "actions": [
+                "নিচের দিকের আক্রান্ত পাতাগুলো কেটে ফেলুন যাতে রোগ উপরের পাতায় না ছড়ায়।",
+                "মাটি থেকে পানির ছিটা ঠেকাতে গাছের গোড়ায় খড় বা মালচিং ব্যবহার করুন।",
+                "সকালবেলা সরাসরি গাছের গোড়ায় পানি দিন, পাতায় পানি দেবেন না।",
+                "আক্রান্ত গাছ ছাঁটাইয়ের পর কাঁচি বা ব্লেড অ্যালকোহল দিয়ে জীবাণুমুক্ত করুন।",
+                "নিরাপদ স্প্রে নির্বাচনের জন্য স্থানীয় কৃষি অফিসারের পরামর্শ নিন।",
+            ],
+        },
+        "Potato___healthy": {
+            "display": "আলু - সুস্থ পাতা",
+            "plant": "আলু",
+            "status": "Healthy",
+            "badge": "সুস্থ পাতা",
+            "summary": "পাতাটি সবুজ ও সতেজ আছে; আগাম ধসা রোগের কোনো দাগ নেই।",
+            "actions": [
+                "নতুন কোনো দাগ দেখা দেয় কি না তা জানতে কয়েক দিন পরপর গাছ পর্যবেক্ষণ করুন।",
+                "নিয়মিত পরিমিত সেচ ও সুষম সার প্রয়োগ অব্যাহত রাখুন।",
+                "পোকামাকড় দূরে রাখতে জমির আগাছা পরিষ্কার রাখুন।",
+            ],
+        },
+        "Tomato_healthy": {
+            "display": "টমেটো - সুস্থ পাতা",
+            "plant": "টমেটো",
+            "status": "Healthy",
+            "badge": "সুস্থ পাতা",
+            "summary": "পাতাটি সম্পূর্ণ সুস্থ এবং আগাম ধসা রোগমুক্ত।",
+            "actions": [
+                "বিশেষ করে গরম ও আর্দ্র আবহাওয়ায় প্রতি সপ্তাহে পাতা পরীক্ষা করুন।",
+                "গাছের গোড়ায় পানি দিন এবং গাছ সোজা রাখতে খুঁটি ব্যবহার করুন।",
+                "গাছের রোগ প্রতিরোধ ক্ষমতা বাড়াতে সুষম সার দিন।",
+            ],
+        },
     },
 }
 
@@ -116,14 +278,14 @@ TARGET_SIZE = (224, 224)
 IMG_SIZE = 224
 MEAN, STD = [0.5, 0.5, 0.5], [0.5, 0.5, 0.5]
 
-# ---------------- Botanical Single-Screen Styling ----------------
+# ---------------- Botanical Single-Screen Styling (With Bangla Font) ----------------
 st.markdown(
     """
     <style>
-    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 
     html, body, [class*="css"] {
-        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+        font-family: 'Plus Jakarta Sans', 'Noto Sans Bengali', -apple-system, BlinkMacSystemFont, sans-serif;
     }
 
     .stApp {
@@ -375,21 +537,26 @@ def segment_leaf_detailed(image_bgr):
     return segmented_224, mask_224, details
 
 
-def validate_leaf_image(segmented_bgr, mask_224):
+def validate_leaf_image(segmented_bgr, mask_224, lang="en"):
     total_pixels = mask_224.size
     fg_pixels = np.count_nonzero(mask_224)
     coverage = fg_pixels / total_pixels
 
     if coverage < 0.08:
-        return (
-            False,
-            f"Leaf area is too small ({coverage:.1%}). Move closer to one single leaf.",
+        msg = (
+            f"পাতার অংশটি অনেক ছোট ({coverage:.1%})। একটি পাতার আরও কাছ থেকে ছবি তুলুন।"
+            if lang == "bn"
+            else f"Leaf area is too small ({coverage:.1%}). Move closer to one single leaf."
         )
+        return False, msg
+
     if coverage > 0.85:
-        return (
-            False,
-            f"Foreground is too large ({coverage:.1%}). Place one leaf on a plain background.",
+        msg = (
+            f"পাতার অংশটি অনেক বড় ({coverage:.1%})। পরিষ্কার পটভূমিতে একটি পাতা রাখুন।"
+            if lang == "bn"
+            else f"Foreground is too large ({coverage:.1%}). Place one leaf on a plain background."
         )
+        return False, msg
 
     hsv = cv2.cvtColor(segmented_bgr, cv2.COLOR_BGR2HSV)
     fg_mask = mask_224 > 0
@@ -400,20 +567,24 @@ def validate_leaf_image(segmented_bgr, mask_224):
     leaf_color_ratio = leaf_color_pixels / max(fg_pixels, 1)
 
     if leaf_color_ratio < 0.25:
-        return (
-            False,
-            f"Not enough leaf color found ({leaf_color_ratio:.1%}). Upload a real leaf photo.",
+        msg = (
+            f"পাতার স্বাভাবিক রঙ পাওয়া যায়নি ({leaf_color_ratio:.1%})। আসল পাতার ছবি দিন।"
+            if lang == "bn"
+            else f"Not enough leaf color found ({leaf_color_ratio:.1%}). Upload a real leaf photo."
         )
+        return False, msg
 
     rgb_fg = segmented_bgr[fg_mask]
     unique_colors_ratio = len(np.unique(rgb_fg.reshape(-1, 3), axis=0)) / max(
         fg_pixels, 1
     )
     if unique_colors_ratio < 0.05:
-        return (
-            False,
-            "This looks like a chart, drawing, or screenshot instead of a real leaf.",
+        msg = (
+            "এটি আসল পাতার ছবির বদলে চার্ট বা স্ক্রিনশট মনে হচ্ছে।"
+            if lang == "bn"
+            else "This looks like a chart, drawing, or screenshot instead of a real leaf."
         )
+        return False, msg
 
     return True, "Valid leaf photo."
 
@@ -495,11 +666,10 @@ def run_prediction(segmented_bgr, prototypes=None):
     probs_tensor = torch.softmax(raw_scores, dim=1)[0]
     top_idx = int(torch.argmax(probs_tensor).item())
 
-    # Compare 256-dim feature vector against saved Potato & Tomato leaf prototypes
     leaf_match_score = None
     if prototypes is not None:
-        feat_vec = F.normalize(pooled.detach().flatten(1), dim=1)  # (1, 256)
-        sims = torch.matmul(feat_vec, prototypes.T)[0]  # (4,)
+        feat_vec = F.normalize(pooled.detach().flatten(1), dim=1)
+        sims = torch.matmul(feat_vec, prototypes.T)[0]
         leaf_match_score = float(torch.max(sims).item())
 
     raw_scores[0, top_idx].backward()
@@ -527,20 +697,6 @@ def run_prediction(segmented_bgr, prototypes=None):
     return probs, logits, focus_rgb, round(model_ms, 2), leaf_match_score
 
 
-# ---------------- Top Botanical Banner ----------------
-st.markdown(
-    """
-    <div class="botanical-header">
-        <div>
-            <span class="botanical-title">🌿 PhytoScan</span>
-            <span class="botanical-sub"> &nbsp;|&nbsp; Botanical Leaf Health & Early Blight Check</span>
-        </div>
-        <div class="botanical-tag">🍃 PhytoCNN &bull; Potato & Tomato Specialist</div>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
-
 if not os.path.exists(MODEL_PATH):
     st.error(
         f"Model file not found at {MODEL_PATH}. Put best_model_segmented.pth in the same folder as app.py."
@@ -551,18 +707,28 @@ model, total_params = load_model()
 eval_metrics, _ = get_eval_metrics()
 prototypes = load_prototypes()
 
-# ---------------- Sidebar: Input + Settings ----------------
+# ---------------- Sidebar: Language Switch + Input + Settings ----------------
 with st.sidebar:
-    st.markdown("### 🌿 Leaf Specimen")
+    lang_choice = st.radio(
+        "Language / ভাষা",
+        ["English", "বাংলা"],
+        horizontal=True,
+        label_visibility="collapsed",
+    )
+    lang = "bn" if lang_choice == "বাংলা" else "en"
+    t = UI_TEXT[lang]
+    meta_dict = CLASS_META[lang]
+
+    st.markdown(t["sidebar_specimen"])
     in_mode = st.radio(
         "Input Source",
-        ["Upload Photo", "Use Camera"],
+        [t["upload_opt"], t["camera_opt"]],
         horizontal=True,
         label_visibility="collapsed",
     )
     uploaded = None
     captured = None
-    if in_mode == "Upload Photo":
+    if in_mode == t["upload_opt"]:
         uploaded = st.file_uploader(
             "Choose a leaf image",
             type=["jpg", "jpeg", "png"],
@@ -572,27 +738,17 @@ with st.sidebar:
         captured = st.camera_input("Take a leaf photo", label_visibility="collapsed")
 
     st.divider()
-    st.markdown("### Settings")
-    threshold = st.slider("Confidence Limit", 0.50, 0.98, 0.80, 0.02)
+    st.markdown(t["sidebar_settings"])
+    threshold = st.slider(t["conf_limit"], 0.50, 0.98, 0.80, 0.02)
 
     if prototypes is not None:
-        match_limit = st.slider(
-            "Leaf Match Limit (Potato/Tomato)",
-            0.40,
-            0.90,
-            0.62,
-            0.02,
-            help="Compares the uploaded leaf against saved Potato and Tomato leaf profiles. Lower scores are flagged as another plant.",
-        )
+        match_limit = st.slider(t["match_limit"], 0.40, 0.90, 0.65, 0.02)
     else:
-        match_limit = 0.62
-        st.caption(
-            "Tip: Add `class_prototypes.pt` to this folder to enable automatic non-potato/tomato leaf rejection."
-        )
+        match_limit = 0.65
 
-    show_raw_scores = st.toggle("Show raw numbers", value=True)
+    show_raw_scores = st.toggle(t["show_raw"], value=True)
 
-    with st.expander("Test Metrics (Acc / P / R / F1)", expanded=False):
+    with st.expander(t["metrics_exp"], expanded=False):
         acc_val = st.number_input(
             "Accuracy (%)", 0.0, 100.0, float(eval_metrics["overall"]["accuracy"]), 0.01
         )
@@ -612,9 +768,21 @@ with st.sidebar:
             "f1_score": f1_val,
         }
 
-    st.caption(
-        f"PhytoCNN ({total_params:,} params) | Potato & Tomato Leaf Model"
-    )
+    st.caption(f"PhytoCNN ({total_params:,} params) | Potato & Tomato Leaf Model")
+
+# ---------------- Top Botanical Banner ----------------
+st.markdown(
+    f"""
+    <div class="botanical-header">
+        <div>
+            <span class="botanical-title">🌿 PhytoScan</span>
+            <span class="botanical-sub"> &nbsp;|&nbsp; {t['subtitle']}</span>
+        </div>
+        <div class="botanical-tag">{t['specialist_tag']}</div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
 
 active_file = captured if captured is not None else uploaded
 source_name = (
@@ -627,50 +795,35 @@ source_name = (
 if active_file is None:
     c1, c2 = st.columns([1.2, 1.0], gap="medium")
     with c1:
+        guide_li = "".join(f"<li>{item}</li>" for item in t["guide_items"])
         st.markdown(
-            """
+            f"""
             <div class="moss-panel">
-                <div class="moss-heading">🌿 Botanical Scan Guide</div>
-                <h3 style="margin:0 0 0.5rem 0; font-size:1.12rem; color:#f0fdf4;">Select or capture a Potato or Tomato leaf in the sidebar</h3>
-                <p style="font-size:0.86rem; color:#a7f3d0; margin-bottom:0.75rem;">
-                    Your complete leaf analysis appears right here on one screen:
-                </p>
-                <ul class="botanical-list">
-                    <li><strong>Leaf Cut-out & Focus Map:</strong> Separates the leaf from the background and highlights key leaf spots.</li>
-                    <li><strong>Plant Verification:</strong> Compares leaf features against Potato and Tomato profiles to flag other plants.</li>
-                    <li><strong>Health & Blight Check:</strong> Detects Early Blight versus healthy Potato or Tomato leaves.</li>
-                    <li><strong>Model Test Metrics:</strong> Displays Accuracy, Precision, Recall, and F1 Score at a glance.</li>
-                </ul>
+                <div class="moss-heading">{t['guide_head']}</div>
+                <h3 style="margin:0 0 0.5rem 0; font-size:1.12rem; color:#f0fdf4;">{t['guide_title']}</h3>
+                <p style="font-size:0.86rem; color:#a7f3d0; margin-bottom:0.75rem;">{t['guide_desc']}</p>
+                <ul class="botanical-list">{guide_li}</ul>
             </div>
             """,
             unsafe_allow_html=True,
         )
     with c2:
         ov = eval_metrics["overall"]
-        proto_status = (
-            "Active (`class_prototypes.pt` loaded)"
-            if prototypes is not None
-            else "Waiting for `class_prototypes.pt`"
-        )
         st.markdown(
             f"""
             <div class="moss-panel">
-                <div class="moss-heading">🍃 Model Evaluation Benchmark</div>
+                <div class="moss-heading">{t['bench_head']}</div>
                 <div class="kpi-grid" style="grid-template-columns: repeat(2, 1fr);">
-                    <div class="kpi-box"><div class="kpi-lbl">Accuracy</div><div class="kpi-num">{ov['accuracy']:.2f}%</div></div>
-                    <div class="kpi-box"><div class="kpi-lbl">Precision</div><div class="kpi-num">{ov['precision']:.2f}%</div></div>
-                    <div class="kpi-box"><div class="kpi-lbl">Recall</div><div class="kpi-num">{ov['recall']:.2f}%</div></div>
-                    <div class="kpi-box"><div class="kpi-lbl">F1 Score</div><div class="kpi-num">{ov['f1_score']:.2f}%</div></div>
+                    <div class="kpi-box"><div class="kpi-lbl">{t['acc']}</div><div class="kpi-num">{ov['accuracy']:.2f}%</div></div>
+                    <div class="kpi-box"><div class="kpi-lbl">{t['prec']}</div><div class="kpi-num">{ov['precision']:.2f}%</div></div>
+                    <div class="kpi-box"><div class="kpi-lbl">{t['rec']}</div><div class="kpi-num">{ov['recall']:.2f}%</div></div>
+                    <div class="kpi-box"><div class="kpi-lbl">{t['f1']}</div><div class="kpi-num">{ov['f1_score']:.2f}%</div></div>
                 </div>
-                <p style="font-size:0.78rem; color:#9ca3af; margin:0;">
-                    Leaf Identity Check: {proto_status}
-                </p>
             </div>
             """,
             unsafe_allow_html=True,
         )
 else:
-    # Run preprocessing
     t_start = time.perf_counter()
     pil_img = Image.open(active_file).convert("RGB")
     orig_w, orig_h = pil_img.size
@@ -681,30 +834,29 @@ else:
     segmented_final = jpeg_roundtrip(segmented_raw)
     prep_ms = round((time.perf_counter() - t_start) * 1000.0, 2)
 
-    is_leaf, leaf_message = validate_leaf_image(segmented_final, leaf_mask_224)
+    is_leaf, leaf_message = validate_leaf_image(segmented_final, leaf_mask_224, lang)
 
     if not is_leaf:
         st.markdown(
             f"""
             <div class="leaf-card leaf-unsure">
-                <span class="leaf-pill pill-unsure">INVALID SPECIMEN</span>
-                <div style="font-size:1.12rem; font-weight:700; color:#fef3c7;">Not a Valid Leaf Photo</div>
+                <span class="leaf-pill pill-unsure">{t['invalid_pill']}</span>
+                <div style="font-size:1.12rem; font-weight:700; color:#fef3c7;">{t['invalid_title']}</div>
                 <div style="font-size:0.86rem; margin-top:0.2rem; color:#fde68a;">{leaf_message}</div>
             </div>
             """,
             unsafe_allow_html=True,
         )
         i1, i2, i3 = st.columns(3, gap="medium")
-        i1.image(pil_img, caption="Your Photo", use_container_width=True)
-        i2.image(leaf_mask_224, caption="Shape Mask", use_container_width=True)
+        i1.image(pil_img, caption=t["orig_cap"], use_container_width=True)
+        i2.image(leaf_mask_224, caption=t["mask_cap"], use_container_width=True)
         i3.image(
             cv2.cvtColor(segmented_final, cv2.COLOR_BGR2RGB),
-            caption="Cut-out Result",
+            caption=t["input_cap"],
             use_container_width=True,
         )
         st.stop()
 
-    # Run model prediction + prototype comparison
     probs, raw_scores, focus_rgb, model_ms, leaf_match_score = run_prediction(
         segmented_final, prototypes
     )
@@ -713,74 +865,67 @@ else:
     second_idx = int(ranked[1])
 
     top_class = CLASS_NAMES[top_idx]
-    second_class = CLASS_NAMES[second_idx]
     top_conf = float(probs[top_idx])
     second_conf = float(probs[second_idx])
     score_gap = top_conf - second_conf
 
-    # Combine classifier margin certainty with prototype feature similarity
     high_certainty_match = (top_conf >= 0.92) and (score_gap >= 0.85)
     is_other_plant = (leaf_match_score is not None) and (
         (leaf_match_score < 0.50)
         or ((leaf_match_score < match_limit) and not high_certainty_match)
     )
     is_unsure = (not is_other_plant) and (top_conf < threshold)
-    meta = CLASS_META[top_class]
+    meta = meta_dict[top_class]
     ov = eval_metrics["overall"]
 
     # ---------------- 3-Column Botanical Dashboard ----------------
     col_visual, col_diag, col_metrics = st.columns([1.05, 1.25, 1.1], gap="medium")
 
-    # COLUMN 1: Visual Pipeline (2x2 compact grid)
     with col_visual:
-        st.markdown(
-            '<div class="moss-heading">🌿 1. Leaf Image & Focus Map</div>',
-            unsafe_allow_html=True,
-        )
+        st.markdown(f'<div class="moss-heading">{t["col1_head"]}</div>', unsafe_allow_html=True)
         v1, v2 = st.columns(2, gap="small")
         with v1:
             st.image(pil_img, use_container_width=True)
-            st.caption(f"Original ({orig_w}x{orig_h})")
-            st.image(
-                cv2.cvtColor(segmented_final, cv2.COLOR_BGR2RGB),
-                use_container_width=True,
-            )
-            st.caption("Model Input (224x224)")
+            st.caption(f"{t['orig_cap']} ({orig_w}x{orig_h})")
+            st.image(cv2.cvtColor(segmented_final, cv2.COLOR_BGR2RGB), use_container_width=True)
+            st.caption(t["input_cap"])
         with v2:
             st.image(leaf_mask_224, use_container_width=True)
-            st.caption(f"Mask ({seg_details['leaf_area_percent']}%)")
+            st.caption(f"{t['mask_cap']} ({seg_details['leaf_area_percent']}%)")
             st.image(focus_rgb, use_container_width=True)
-            st.caption("Focus Heatmap")
+            st.caption(t["heat_cap"])
 
-    # COLUMN 2: Diagnosis Result + Care Advice
     with col_diag:
-        st.markdown(
-            '<div class="moss-heading">🍃 2. Diagnosis & Plant Care</div>',
-            unsafe_allow_html=True,
-        )
+        st.markdown(f'<div class="moss-heading">{t["col2_head"]}</div>', unsafe_allow_html=True)
 
         if is_other_plant:
+            other_desc = (
+                f"আলু/টমেটো পাতার সাথে মিল {leaf_match_score:.1%} (নির্ধারিত সীমা {match_limit:.0%}-এর নিচে)। এই মডেলটি শুধু আলু ও টমেটো পাতা পরীক্ষা করে।"
+                if lang == "bn"
+                else f"Leaf similarity to Potato/Tomato is {leaf_match_score:.1%} (below the {match_limit:.0%} limit). This model only checks Potato and Tomato leaves."
+            )
             st.markdown(
                 f"""
                 <div class="leaf-card leaf-unsure">
-                    <span class="leaf-pill pill-unsure">OTHER PLANT DETECTED</span>
-                    <div style="font-size:1.15rem; font-weight:700; color:#fef3c7;">Not a Potato or Tomato Plant</div>
-                    <div style="font-size:0.82rem; margin-top:0.2rem; color:#fde68a;">
-                        Leaf similarity to Potato/Tomato is {leaf_match_score:.1%} (below the {match_limit:.0%} limit). This model only checks Potato and Tomato leaves.
-                    </div>
+                    <span class="leaf-pill pill-unsure">{t['other_pill']}</span>
+                    <div style="font-size:1.15rem; font-weight:700; color:#fef3c7;">{t['other_title']}</div>
+                    <div style="font-size:0.82rem; margin-top:0.2rem; color:#fde68a;">{other_desc}</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
             )
         elif is_unsure:
+            unsure_desc = (
+                f"নিশ্চয়তার হার নির্ধারিত {threshold:.0%} সীমার নিচে। পরিষ্কার আলোতে একরঙা পটভূমিতে আবার ছবি তুলুন।"
+                if lang == "bn"
+                else f"Confidence is below your {threshold:.0%} limit. Try a clearer photo of one leaf on a plain surface."
+            )
             st.markdown(
                 f"""
                 <div class="leaf-card leaf-unsure">
-                    <span class="leaf-pill pill-unsure">LOW CONFIDENCE ({top_conf:.1%})</span>
-                    <div style="font-size:1.12rem; font-weight:700; color:#fef3c7;">Unsure - Closest: {meta['display']}</div>
-                    <div style="font-size:0.82rem; margin-top:0.2rem; color:#fde68a;">
-                        Confidence is below your {threshold:.0%} limit. Try a clearer photo of one leaf on a plain surface.
-                    </div>
+                    <span class="leaf-pill pill-unsure">{t['unsure_pill']} ({top_conf:.1%})</span>
+                    <div style="font-size:1.12rem; font-weight:700; color:#fef3c7;">{t['unsure_prefix']} {meta['display']}</div>
+                    <div style="font-size:0.82rem; margin-top:0.2rem; color:#fde68a;">{unsure_desc}</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -808,77 +953,44 @@ else:
                 unsafe_allow_html=True,
             )
 
-        # 4 Compact Prediction KPIs
-        match_display = (
-            f"{leaf_match_score:.1%}" if leaf_match_score is not None else "N/A"
-        )
-        plant_display = "Other Plant" if is_other_plant else meta["plant"]
+        match_display = f"{leaf_match_score:.1%}" if leaf_match_score is not None else "N/A"
+        plant_display = t["other_plant_val"] if is_other_plant else meta["plant"]
         st.markdown(
             f"""
             <div class="kpi-grid">
-                <div class="kpi-box">
-                    <div class="kpi-lbl">Leaf Match</div>
-                    <div class="kpi-num">{match_display}</div>
-                </div>
-                <div class="kpi-box">
-                    <div class="kpi-lbl">Confidence</div>
-                    <div class="kpi-num">{top_conf:.1%}</div>
-                </div>
-                <div class="kpi-box">
-                    <div class="kpi-lbl">Plant</div>
-                    <div class="kpi-num">{plant_display}</div>
-                </div>
-                <div class="kpi-box">
-                    <div class="kpi-lbl">Speed</div>
-                    <div class="kpi-num">{prep_ms + model_ms:.0f} ms</div>
-                </div>
+                <div class="kpi-box"><div class="kpi-lbl">{t['kpi_match']}</div><div class="kpi-num">{match_display}</div></div>
+                <div class="kpi-box"><div class="kpi-lbl">{t['kpi_conf']}</div><div class="kpi-num">{top_conf:.1%}</div></div>
+                <div class="kpi-box"><div class="kpi-lbl">{t['kpi_plant']}</div><div class="kpi-num">{plant_display}</div></div>
+                <div class="kpi-box"><div class="kpi-lbl">{t['kpi_speed']}</div><div class="kpi-num">{prep_ms + model_ms:.0f} ms</div></div>
             </div>
             """,
             unsafe_allow_html=True,
         )
 
-        # Care Steps Box
-        if is_other_plant:
-            st.markdown(
-                """
-                <div class="moss-panel">
-                    <div class="moss-heading" style="margin-bottom:0.4rem;">What You Should Do</div>
-                    <ol class="botanical-list">
-                        <li>Upload a leaf from a <strong>Potato</strong> or <strong>Tomato</strong> plant to check for Early Blight.</li>
-                        <li>If this is a Potato or Tomato leaf with unusual lighting, retake the photo on a plain background or adjust the <strong>Leaf Match Limit</strong> slider in the sidebar.</li>
-                    </ol>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-        else:
-            steps_li = "".join(f"<li>{tip}</li>" for tip in meta["actions"])
-            st.markdown(
-                f"""
-                <div class="moss-panel">
-                    <div class="moss-heading" style="margin-bottom:0.4rem;">What You Should Do</div>
-                    <ol class="botanical-list">{steps_li}</ol>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-
-    # COLUMN 3: Class Scores + Accuracy / Precision / Recall / F1
-    with col_metrics:
+        actions_list = t["other_actions"] if is_other_plant else meta["actions"]
+        steps_li = "".join(f"<li>{tip}</li>" for tip in actions_list)
         st.markdown(
-            '<div class="moss-heading">🌿 3. Scores & Test Metrics</div>',
+            f"""
+            <div class="moss-panel">
+                <div class="moss-heading" style="margin-bottom:0.4rem;">{t['todo_head']}</div>
+                <ol class="botanical-list">{steps_li}</ol>
+            </div>
+            """,
             unsafe_allow_html=True,
         )
 
+    with col_metrics:
+        st.markdown(f'<div class="moss-heading">{t["col3_head"]}</div>', unsafe_allow_html=True)
+
         tab_scores, tab_eval, tab_export = st.tabs(
-            ["Class Scores", "Acc / P / R / F1", "Details & JSON"]
+            [t["tab_scores"], t["tab_eval"], t["tab_export"]]
         )
 
         with tab_scores:
             bars_html = ""
             for idx in ranked:
                 c_key = CLASS_NAMES[idx]
-                c_disp = CLASS_META[c_key]["display"]
+                c_disp = meta_dict[c_key]["display"]
                 prob_val = float(probs[idx])
                 raw_val = float(raw_scores[idx])
                 pct_w = min(max(prob_val * 100.0, 0.0), 100.0)
@@ -901,24 +1013,12 @@ else:
             st.markdown(
                 f"""
                 <div class="moss-panel" style="margin-top:0.6rem;">
-                    <div class="moss-heading">Model Test Performance</div>
+                    <div class="moss-heading">{t['perf_head']}</div>
                     <div class="kpi-grid" style="margin-bottom:0;">
-                        <div class="kpi-box">
-                            <div class="kpi-lbl">Accuracy</div>
-                            <div class="kpi-num">{ov['accuracy']:.1f}%</div>
-                        </div>
-                        <div class="kpi-box">
-                            <div class="kpi-lbl">Precision</div>
-                            <div class="kpi-num">{ov['precision']:.1f}%</div>
-                        </div>
-                        <div class="kpi-box">
-                            <div class="kpi-lbl">Recall</div>
-                            <div class="kpi-num">{ov['recall']:.1f}%</div>
-                        </div>
-                        <div class="kpi-box">
-                            <div class="kpi-lbl">F1 Score</div>
-                            <div class="kpi-num">{ov['f1_score']:.1f}%</div>
-                        </div>
+                        <div class="kpi-box"><div class="kpi-lbl">{t['acc']}</div><div class="kpi-num">{ov['accuracy']:.1f}%</div></div>
+                        <div class="kpi-box"><div class="kpi-lbl">{t['prec']}</div><div class="kpi-num">{ov['precision']:.1f}%</div></div>
+                        <div class="kpi-box"><div class="kpi-lbl">{t['rec']}</div><div class="kpi-num">{ov['recall']:.1f}%</div></div>
+                        <div class="kpi-box"><div class="kpi-lbl">{t['f1']}</div><div class="kpi-num">{ov['f1_score']:.1f}%</div></div>
                     </div>
                 </div>
                 """,
@@ -929,14 +1029,13 @@ else:
             st.markdown(
                 f"""
                 <div class="moss-panel">
-                    <div class="moss-heading">Overall Test Set Scores</div>
+                    <div class="moss-heading">{t['perf_head']}</div>
                     <div class="kpi-grid">
-                        <div class="kpi-box"><div class="kpi-lbl">Accuracy</div><div class="kpi-num">{ov['accuracy']:.2f}%</div></div>
-                        <div class="kpi-box"><div class="kpi-lbl">Precision</div><div class="kpi-num">{ov['precision']:.2f}%</div></div>
-                        <div class="kpi-box"><div class="kpi-lbl">Recall</div><div class="kpi-num">{ov['recall']:.2f}%</div></div>
-                        <div class="kpi-box"><div class="kpi-lbl">F1 Score</div><div class="kpi-num">{ov['f1_score']:.2f}%</div></div>
+                        <div class="kpi-box"><div class="kpi-lbl">{t['acc']}</div><div class="kpi-num">{ov['accuracy']:.2f}%</div></div>
+                        <div class="kpi-box"><div class="kpi-lbl">{t['prec']}</div><div class="kpi-num">{ov['precision']:.2f}%</div></div>
+                        <div class="kpi-box"><div class="kpi-lbl">{t['rec']}</div><div class="kpi-num">{ov['recall']:.2f}%</div></div>
+                        <div class="kpi-box"><div class="kpi-lbl">{t['f1']}</div><div class="kpi-num">{ov['f1_score']:.2f}%</div></div>
                     </div>
-                    <div class="moss-heading" style="margin-top:0.5rem;">Per-Class Test Scores</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -947,7 +1046,7 @@ else:
                 m = per_cls.get(c_key, {"precision": 0.0, "recall": 0.0, "f1": 0.0})
                 rows.append(
                     {
-                        "Class": CLASS_META[c_key]["display"],
+                        "Class": meta_dict[c_key]["display"],
                         "Precision": f"{m['precision']:.2f}%",
                         "Recall": f"{m['recall']:.2f}%",
                         "F1 Score": f"{m['f1']:.2f}%",
@@ -958,20 +1057,19 @@ else:
         with tab_export:
             report_data = {
                 "time_utc": datetime.utcnow().isoformat() + "Z",
+                "language": lang,
                 "photo_source": source_name,
                 "result": {
                     "is_potato_or_tomato": not is_other_plant,
                     "leaf_similarity_pct": round(leaf_match_score * 100, 2)
                     if leaf_match_score is not None
                     else None,
-                    "label": "Not a Potato or Tomato Plant"
-                    if is_other_plant
-                    else meta["display"],
+                    "label": t["other_title"] if is_other_plant else meta["display"],
                     "status": "Unsupported Plant" if is_other_plant else meta["status"],
                     "confidence_pct": round(top_conf * 100, 2),
                 },
                 "all_scores_pct": {
-                    CLASS_META[CLASS_NAMES[i]]["display"]: round(float(probs[i]) * 100, 2)
+                    meta_dict[CLASS_NAMES[i]]["display"]: round(float(probs[i]) * 100, 2)
                     for i in ranked
                 },
                 "model_test_metrics": eval_metrics["overall"],
@@ -980,8 +1078,8 @@ else:
             }
             st.json(report_data, expanded=False)
             st.download_button(
-                label="Download Report (JSON)",
-                data=json.dumps(report_data, indent=2),
+                label=t["dl_btn"],
+                data=json.dumps(report_data, indent=2, ensure_ascii=False),
                 file_name=f"phytoscan_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json",
                 mime="application/json",
                 use_container_width=True,
